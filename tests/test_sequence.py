@@ -138,6 +138,14 @@ class TestTravelRest:
         result = solved([TWICE, rule], locks=locks)
         assert result.soft_cost == 5 and len(result.penalties) == 1
 
+    def test_max_on_soft_rule_is_a_hard_cap(self):
+        locks = [Lock(2, day(0), "T1", "T2"), Lock(3, day(1), "T3", "T2"), Lock(4, day(2), "T1", "T2")]
+        rule = R("TRAVEL_REST", hard=False, weight=5, teams={"T2"}, from_loc=loc(kw=("any",)),
+                 to_loc=loc(kw=("any",)), n=1, max=1)
+        result = solve(make_run([TWICE, rule], n_days=30, locks=locks), time_limit=20)
+        assert result.status == "infeasible"
+        assert any("Max 1 per team" in c for c in result.conflicts)
+
 
 def test_preferred_transition():
     rule = R("PREFERRED_TRANSITION", role="away", from_loc=loc("T1"), to_loc=loc("T2"))

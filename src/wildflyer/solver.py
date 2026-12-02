@@ -564,7 +564,10 @@ class ScheduleModel:
                     if not rule.hard:
                         self._soft_terms.append(_Soft(rule, f"fewer than {rule.n} off days", short, (t, b, j)))
             if rule.max is not None:
-                self.m.add(sum(breaks) <= rule.max).only_enforce_if(self._guard_lits())
+                # The cap always holds, even on a soft rule (Weight only prices the moves under it).
+                guard = self._guard if rule.hard else self._new_guard(
+                    f"{_rule_description(rule)} [Max {rule.max} per team]")
+                self.m.add(sum(breaks) <= rule.max).only_enforce_if([guard] if guard is not None else [])
 
     def _preferred_transition(self, rule: Rule) -> None:
         for t in sorted(rule.teams):
