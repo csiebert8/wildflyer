@@ -543,6 +543,7 @@ class ScheduleModel:
         days = set(self._rule_days(rule))
         for t in sorted(rule.teams):
             origins, dests = self._hosts(rule.from_loc, t), self._hosts(rule.to_loc, t)
+            breaks: list = []
             for j in range(1, len(self.dates)):
                 if j not in days:
                     continue
@@ -552,8 +553,18 @@ class ScheduleModel:
                         continue
                     moved = self.m.new_bool_var(f"move_{rule.id}_{t}_{b}_{j}")
                     self.m.add(moved >= self._at(t, b, j) + sum(self._last_at(t, a, j - 1) for a in froms) - 1)
-                    self._enforce(rule, lambda j=j: self.m.add(self._off(t, j - 1) >= rule.n), [moved],
-                                  f"fewer than {rule.n} off days", move=(t, b, j))
+                    if rule.max is None:
+                        self._enforce(rule, lambda j=j: self.m.add(self._off(t, j - 1) >= rule.n), [moved],
+                                      f"fewer than {rule.n} off days", move=(t, b, j))
+                        continue
+                    # Capped: each short-rest move uses one of the team's Max allowances.
+                    short = self.m.new_bool_var(f"short_{rule.id}_{t}_{b}_{j}")
+                    self.m.add(self._off(t, j - 1) >= rule.n).only_enforce_if([moved, ~short])
+                    breaks.append(short)
+                    if not rule.hard:
+                        self._soft_terms.append(_Soft(rule, f"fewer than {rule.n} off days", short, (t, b, j)))
+            if rule.max is not None:
+                self.m.add(sum(breaks) <= rule.max).only_enforce_if(self._guard_lits())
 
     def _preferred_transition(self, rule: Rule) -> None:
         for t in sorted(rule.teams):

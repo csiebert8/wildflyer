@@ -123,6 +123,21 @@ class TestTravelRest:
         rule = R("TRAVEL_REST", teams={"T2"}, from_loc=loc(kw=("any",)), to_loc=loc(kw=("any",)), n=1)
         assert solve(make_run([TWICE, rule], n_days=30, locks=locks), time_limit=20).status == "infeasible"
 
+    def test_max_allows_capped_short_rest(self):
+        # T2 has two locked no-rest moves: Max = 2 allows both, Max = 1 doesn't.
+        locks = [Lock(2, day(0), "T1", "T2"), Lock(3, day(1), "T3", "T2"), Lock(4, day(2), "T1", "T2")]
+        rule = R("TRAVEL_REST", teams={"T2"}, from_loc=loc(kw=("any",)), to_loc=loc(kw=("any",)), n=1, max=2)
+        assert solved([TWICE, rule], locks=locks).soft_cost == 0
+        rule = R("TRAVEL_REST", teams={"T2"}, from_loc=loc(kw=("any",)), to_loc=loc(kw=("any",)), n=1, max=1)
+        assert solve(make_run([TWICE, rule], n_days=30, locks=locks), time_limit=20).status == "infeasible"
+
+    def test_max_soft_charges_each_short_rest(self):
+        locks = [Lock(2, day(0), "T1", "T2"), Lock(3, day(1), "T3", "T2")]
+        rule = R("TRAVEL_REST", hard=False, weight=5, teams={"T2"}, from_loc=loc(kw=("any",)),
+                 to_loc=loc(kw=("any",)), n=1, max=1)
+        result = solved([TWICE, rule], locks=locks)
+        assert result.soft_cost == 5 and len(result.penalties) == 1
+
 
 def test_preferred_transition():
     rule = R("PREFERRED_TRANSITION", role="away", from_loc=loc("T1"), to_loc=loc("T2"))

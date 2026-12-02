@@ -145,10 +145,13 @@ _SPECS = [
         "Minimum off days when a team moves between locations, for moves from a From location "
         "to a different To location. Every game is at the home team's location, so locations are "
         "hosting team codes, or any / home / away (home = the team's own home games). "
-        "Dates/Days filter the day of the game moved to.",
+        "Dates/Days filter the day of the game moved to. Max (optional) = the most moves per team "
+        "that may have fewer than N off days; the rest must have N. With Max, Hard lets those "
+        "moves happen at no cost; Soft charges Weight for each one.",
         {"teams": TEAMS, "from": _f(True, "Location(s) moved from"), "to": _f(True, "Location(s) moved to"),
-         "dates": DATES_OPT, "n": _f(True, "Minimum off days between the two games")},
-        "From = TEX, To = CAR, N = 2", violation_unit="move",
+         "dates": DATES_OPT, "n": _f(True, "Minimum off days between the two games"),
+         "max": _f(False, "Most moves per team allowed fewer than N off days (blank = no cap)")},
+        "From = any, To = any, N = 2, Max = 2", violation_unit="move",
     ),
     RuleSpec(
         "PREFERRED_TRANSITION", "Sequence: locations & workload",
